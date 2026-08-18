@@ -532,7 +532,7 @@ const CustomerMenu = () => {
             )}
           </button>
         </div>
-        <div className="flex items-center gap-1.5 flex-nowrap overflow-hidden">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <span className="bg-secondary text-secondary-foreground px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap">
             {t('customer.tableLabel')} {String(tableNum).padStart(2, '0')}
           </span>
@@ -580,9 +580,9 @@ const CustomerMenu = () => {
             <button
               onClick={() => callWaiter.mutate()}
               disabled={callWaiter.isPending || orderType === 'takeaway'}
-              className="ml-auto flex items-center gap-1.5 bg-destructive/10 text-destructive border-2 border-destructive/50 px-4 py-1.5 rounded-full text-sm font-extrabold hover:bg-destructive/20 transition disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="order-last basis-full w-full min-h-11 mt-1 flex items-center justify-center gap-1.5 bg-destructive/10 text-destructive border-2 border-destructive/50 px-4 py-2.5 rounded-xl text-sm font-extrabold hover:bg-destructive/20 transition disabled:opacity-50 whitespace-nowrap"
             >
-              <BellRing className="w-3.5 h-3.5" />
+              <BellRing className="w-4 h-4 shrink-0" />
               {t('customer.callWaiter')}
             </button>
           </IfFeature>

@@ -65,12 +65,16 @@ export const RestaurantTrackingLoader = ({ restaurantId, fireOnMount = true }: {
       const s = document.createElement('script');
       s.id = FB_TAG;
 
-      if (globalFbId && globalFbId === fbId) {
+       if (globalFbId && globalFbId === fbId) {
         // Same pixel as global — skip re-init, just mark as loaded so we don't retry.
         s.innerHTML = `/* FB pixel ${fbId} already initialised by global loader */`;
+       } else if (window.fbq) {
+         // The shared Facebook runtime is already present. Initialise the
+         // restaurant pixel explicitly; the loader IIFE would return early
+         // when fbq exists and would otherwise leave this ID uninitialised.
+         s.innerHTML = `fbq('init', '${fbId}');`;
       } else {
-        // Different pixel — init it (fbevents.js already loaded; the IIFE's if(f.fbq)return
-        // skips re-downloading it while still allowing fbq('init', newId) to run).
+         // No Facebook runtime yet — bootstrap it and initialise this pixel.
         s.innerHTML = `
           !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
           n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
