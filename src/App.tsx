@@ -66,6 +66,7 @@ const OwnerInsights = lazyWithRetry(() => import("./pages/owner/Insights"));
 const OwnerMarketing = lazyWithRetry(() => import("./pages/owner/Marketing"));
 
 const CustomerMenu = lazyWithRetry(() => import("./pages/customer/CustomerMenu"));
+const CustomerItemDetail = lazyWithRetry(() => import("./pages/customer/CustomerItemDetail"));
 const CustomerReview = lazyWithRetry(() => import("./pages/customer/CustomerReview"));
 const HostRoutedMenu = lazyWithRetry(() => import("./pages/customer/HostRoutedMenu"));
 const CustomerSpin = lazyWithRetry(() => import("./pages/customer/CustomerSpin"));
@@ -296,6 +297,7 @@ const App = () => {
 
               {/* Customer routes — no login */}
               <Route path="/r/:slug" element={<RestaurantEntry />} />
+              <Route path="/r/:slug/t/:tableNum/item/:itemId" element={<CustomerItemDetail />} />
               <Route path="/r/:slug/t/:tableNum" element={<CustomerMenu />} />
               <Route path="/r/:slug/t/:tableNum/review" element={<CustomerReview />} />
               <Route path="/r/:slug/t/:tableNum/spin/:resultId" element={<CustomerSpin />} />

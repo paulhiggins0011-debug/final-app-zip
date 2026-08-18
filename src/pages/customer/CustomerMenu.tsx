@@ -580,7 +580,7 @@ const CustomerMenu = () => {
             <button
               onClick={() => callWaiter.mutate()}
               disabled={callWaiter.isPending || orderType === 'takeaway'}
-              className="order-last basis-full w-full min-h-11 mt-1 flex items-center justify-center gap-1.5 bg-destructive/10 text-destructive border-2 border-destructive/50 px-4 py-2.5 rounded-xl text-sm font-extrabold hover:bg-destructive/20 transition disabled:opacity-50 whitespace-nowrap"
+              className="order-last basis-full w-full min-h-11 mt-1 flex items-center justify-center gap-1.5 bg-destructive/10 text-destructive border-2 border-destructive/50 px-4 py-2.5 rounded-xl text-sm font-extrabold hover:bg-destructive/20 transition disabled:opacity-50 whitespace-nowrap min-[430px]:order-none min-[430px]:basis-auto min-[430px]:w-auto min-[430px]:ml-auto min-[430px]:mt-0 min-[430px]:py-1.5 min-[430px]:rounded-full"
             >
               <BellRing className="w-4 h-4 shrink-0" />
               {t('customer.callWaiter')}
@@ -773,7 +773,7 @@ const CustomerMenu = () => {
             </div>
             <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 items-stretch">
               {hotDeals.map((item) => (
-                <Card key={item.id} item={item} qty={getQty(item.id)} onAdd={() => handleAdd(item)} onUpdate={(q) => handleQtyChange(item, q)} onCustomize={() => { trackViewContent((restaurant as any)?.fb_pixel_id ?? null, (restaurant as any)?.ga_measurement_id ?? null, { name: item.name, price: priceFor(item), itemId: item.id, restaurantId: (restaurant as any)?.id ?? null }); setCustomizeItem(item); }} hasAddons={itemsWithAddons.has(item.id)} brandColor={brandColor} compact discountedPrice={priceFor(item)} />
+                <Card key={item.id} item={item} qty={getQty(item.id)} onAdd={() => handleAdd(item)} onUpdate={(q) => handleQtyChange(item, q)} onViewDetails={() => navigate(`/r/${slug}/t/${tableNum}/item/${item.id}`)} onCustomize={() => { trackViewContent((restaurant as any)?.fb_pixel_id ?? null, (restaurant as any)?.ga_measurement_id ?? null, { name: item.name, price: priceFor(item), itemId: item.id, restaurantId: (restaurant as any)?.id ?? null }); setCustomizeItem(item); }} hasAddons={itemsWithAddons.has(item.id)} brandColor={brandColor} compact discountedPrice={priceFor(item)} />
               ))}
             </div>
           </div>
@@ -797,7 +797,7 @@ const CustomerMenu = () => {
                     </Suspense>
                   </div>
                 )}
-                <Card item={item} qty={getQty(item.id)} onAdd={() => handleAdd(item)} onUpdate={(q) => handleQtyChange(item, q)} onCustomize={() => { trackViewContent((restaurant as any)?.fb_pixel_id ?? null, (restaurant as any)?.ga_measurement_id ?? null, { name: item.name, price: priceFor(item), itemId: item.id, restaurantId: (restaurant as any)?.id ?? null }); setCustomizeItem(item); }} hasAddons={itemsWithAddons.has(item.id)} brandColor={brandColor} discountedPrice={priceFor(item)} priority={isLcp} />
+                <Card item={item} qty={getQty(item.id)} onAdd={() => handleAdd(item)} onUpdate={(q) => handleQtyChange(item, q)} onViewDetails={() => navigate(`/r/${slug}/t/${tableNum}/item/${item.id}`)} onCustomize={() => { trackViewContent((restaurant as any)?.fb_pixel_id ?? null, (restaurant as any)?.ga_measurement_id ?? null, { name: item.name, price: priceFor(item), itemId: item.id, restaurantId: (restaurant as any)?.id ?? null }); setCustomizeItem(item); }} hasAddons={itemsWithAddons.has(item.id)} brandColor={brandColor} discountedPrice={priceFor(item)} priority={isLcp} />
               </div>
             );
           })}
@@ -936,7 +936,7 @@ const CustomerMenu = () => {
   );
 };
 
-const Card = memo(({ item, qty, onAdd, onUpdate, onCustomize, hasAddons, compact, brandColor, discountedPrice, priority }: { item: CustomerMenuItem; qty: number; onAdd: () => void; onUpdate: (q: number) => void; onCustomize?: () => void; hasAddons?: boolean; compact?: boolean; brandColor: string; discountedPrice?: number; priority?: boolean }) => {
+const Card = memo(({ item, qty, onAdd, onUpdate, onViewDetails, onCustomize, hasAddons, compact, brandColor, discountedPrice, priority }: { item: CustomerMenuItem; qty: number; onAdd: () => void; onUpdate: (q: number) => void; onViewDetails: () => void; onCustomize?: () => void; hasAddons?: boolean; compact?: boolean; brandColor: string; discountedPrice?: number; priority?: boolean }) => {
   const original = Number(item.price);
   const final = discountedPrice ?? original;
   const hasDiscount = discountedPrice !== undefined && discountedPrice < original;
@@ -953,25 +953,29 @@ const Card = memo(({ item, qty, onAdd, onUpdate, onCustomize, hasAddons, compact
         <Sparkles className="w-2.5 h-2.5" /> Customize
       </span>
     )}
-    {item.image ? (
-      <div className="w-full aspect-square bg-muted shrink-0">
-        <img
-          src={menuThumb(item.image)}
-          alt={item.name}
-          loading={priority ? 'eager' : 'lazy'}
-          // @ts-ignore — fetchpriority is valid HTML, not yet in TS DOM types everywhere
-          fetchpriority={priority ? 'high' : 'auto'}
-          decoding="async"
-          className="w-full h-full object-cover"
-          onError={(e) => { (e.currentTarget as HTMLImageElement).src = item.image; }}
-        />
+    <button type="button" onClick={onViewDetails} className="block w-full text-left">
+      {item.image ? (
+        <div className="w-full aspect-square bg-muted shrink-0">
+          <img
+            src={menuThumb(item.image)}
+            alt={item.name}
+            loading={priority ? 'eager' : 'lazy'}
+            // @ts-ignore — fetchpriority is valid HTML, not yet in TS DOM types everywhere
+            fetchpriority={priority ? 'high' : 'auto'}
+            decoding="async"
+            className="w-full h-full object-cover"
+            onError={(e) => { (e.currentTarget as HTMLImageElement).src = item.image; }}
+          />
+        </div>
+      ) : (
+        <div className="w-full aspect-square bg-muted shrink-0" />
+      )}
+      <div className="px-2.5 pt-2.5">
+        <p className="font-semibold text-sm break-words">{item.name}</p>
+        {item.description && <p className={`text-[11px] text-muted-foreground whitespace-normal break-words mt-0.5 ${compact ? 'line-clamp-2' : 'line-clamp-3'}`}>{item.description}</p>}
       </div>
-    ) : (
-      <div className={`w-full bg-muted shrink-0 ${compact ? 'aspect-square' : 'aspect-square'}`} />
-    )}
-    <div className="p-2.5 flex flex-col flex-1">
-      <p className="font-semibold text-sm truncate">{item.name}</p>
-      {!compact && item.description && <p className="text-[11px] text-muted-foreground truncate mt-0.5">{item.description}</p>}
+    </button>
+    <div className="px-2.5 pb-2.5 flex flex-col flex-1">
       <div className="flex items-center justify-between mt-auto pt-2">
         <div className="flex items-baseline gap-1">
           <span className="font-bold text-sm" style={{ color: brandColor }}>৳{final.toFixed(2)}</span>
