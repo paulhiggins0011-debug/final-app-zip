@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, Clock, Package, MapPin, Hourglass, XCircle } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { getBestPublicOrigin } from '@/lib/publicUrl';
+import { RestaurantTrackingLoader } from '@/components/RestaurantTrackingLoader';
 
 const getPreOrderSnapshotKey = (orderId: string) => `flavor_preorder_confirm_${orderId}`;
 
@@ -71,6 +72,7 @@ const PreOrderConfirm = () => {
 
   return (
     <div className="min-h-screen bg-background p-4 max-w-md mx-auto space-y-4">
+      <RestaurantTrackingLoader restaurantId={resolvedOrder.restaurant_id} />
       <div className="text-center pt-6">
         <div className="inline-flex p-4 rounded-full bg-primary/10 mb-3">
           {isTakeaway ? <Package className="w-10 h-10 text-primary" /> : <MapPin className="w-10 h-10 text-primary" />}

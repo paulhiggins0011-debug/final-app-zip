@@ -1,1 +1,2 @@
 - [Perf audit decisions](perf-audit.md) — All polling/query/index fixes for 10K restaurant scale; what was changed and why.
+- [Tracking snippets](tracking-snippets.md) — Global and per-restaurant IDs plus custom Meta/Google header snippets run together across customer flows.

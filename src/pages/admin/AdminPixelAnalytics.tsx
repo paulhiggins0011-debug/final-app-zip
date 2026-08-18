@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Activity, CheckCircle2, XCircle, RefreshCw, Pencil, Trash2, Zap, Save } from 'lucide-react';
@@ -18,6 +19,7 @@ import {
 type Restaurant = {
   id: string; name: string;
   fb_pixel_id: string | null; ga_measurement_id: string | null; gtm_container_id: string | null;
+  fb_tracking_code: string | null; google_tracking_code: string | null;
   fb_capi_access_token: string | null;
   tracking_active: boolean | null;
 };
@@ -44,7 +46,7 @@ export default function AdminPixelAnalytics() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('restaurants')
-        .select('id,name,fb_pixel_id,ga_measurement_id,gtm_container_id,tracking_active')
+        .select('id,name,fb_pixel_id,ga_measurement_id,gtm_container_id,fb_tracking_code,google_tracking_code,tracking_active')
         .order('name');
       if (error) throw error;
       return (data || []) as Restaurant[];
@@ -84,7 +86,7 @@ export default function AdminPixelAnalytics() {
   }, [summary]);
 
   const computeHealth = (r: Restaurant, stat?: { total: number; failed: number; lastSuccessAt?: string }): Health => {
-    const hasAny = !!(r.fb_pixel_id || r.ga_measurement_id || r.gtm_container_id);
+    const hasAny = !!(r.fb_pixel_id || r.ga_measurement_id || r.gtm_container_id || r.fb_tracking_code || r.google_tracking_code);
     if (!hasAny) return 'no_ids';
     if (r.tracking_active === false) return 'paused';
     if (!stat || stat.total === 0) return 'no_events';
@@ -119,6 +121,7 @@ export default function AdminPixelAnalytics() {
     if (!confirm(`Delete all pixel IDs for ${r.name}?`)) return;
     const { error } = await supabase.from('restaurants').update({
       fb_pixel_id: null, ga_measurement_id: null, gtm_container_id: null,
+      fb_tracking_code: null, google_tracking_code: null,
     }).eq('id', r.id);
     if (error) return toast({ title: 'Failed', description: error.message, variant: 'destructive' });
     toast({ title: '🗑️ Pixel IDs cleared', description: r.name });
@@ -187,7 +190,7 @@ export default function AdminPixelAnalytics() {
         <StatCard icon={<CheckCircle2 className="w-4 h-4 text-green-600" />} label="Purchase events" value={purchases.toLocaleString()} />
         <StatCard icon="৳" label="Revenue tracked" value={`৳${revenue.toLocaleString()}`} />
         <StatCard
-          icon={<Badge variant="secondary">{restaurants.filter((r) => r.fb_pixel_id || r.ga_measurement_id).length}</Badge>}
+          icon={<Badge variant="secondary">{restaurants.filter((r) => r.fb_pixel_id || r.ga_measurement_id || r.fb_tracking_code || r.google_tracking_code).length}</Badge>}
           label="Restaurants with pixels"
           value={`${restaurants.length} total`}
         />
@@ -230,7 +233,8 @@ export default function AdminPixelAnalytics() {
               <tbody>
                 {filtered.map((r) => {
                   const stat = perRestaurant.get(r.id);
-                  const hasAny = !!(r.fb_pixel_id || r.ga_measurement_id || r.gtm_container_id);
+                  const hasAny = !!(r.fb_pixel_id || r.ga_measurement_id || r.gtm_container_id || r.fb_tracking_code || r.google_tracking_code);
+                  const hasBuiltInIds = !!(r.fb_pixel_id || r.ga_measurement_id || r.gtm_container_id);
                   const recent = stat?.lastAt ? new Date(stat.lastAt) : null;
                   const isOn = r.tracking_active !== false;
                   const healthy = hasAny && isOn && stat && stat.total > 0;
@@ -276,7 +280,7 @@ export default function AdminPixelAnalytics() {
                           <Button size="sm" variant="outline" onClick={() => setEditing(r)} title="Edit IDs">
                             <Pencil className="w-3.5 h-3.5" />
                           </Button>
-                          <Button size="sm" variant="outline" disabled={!hasAny || !isOn} onClick={() => testFire(r)} title="Test fire pixel + CAPI">
+                          <Button size="sm" variant="outline" disabled={!hasBuiltInIds || !isOn} onClick={() => testFire(r)} title="Test fire pixel + CAPI">
                             <Zap className="w-3.5 h-3.5" />
                           </Button>
                           <Button size="sm" variant="outline" disabled={!hasAny} onClick={() => clearIds(r)} title="Delete all IDs" className="text-destructive hover:text-destructive">
@@ -356,6 +360,8 @@ function EditDialog({ restaurant, onClose, onSaved }: { restaurant: Restaurant; 
   const [fb, setFb] = useState(restaurant.fb_pixel_id || '');
   const [ga, setGa] = useState(restaurant.ga_measurement_id || '');
   const [gtm, setGtm] = useState(restaurant.gtm_container_id || '');
+  const [fbCode, setFbCode] = useState(restaurant.fb_tracking_code || '');
+  const [googleCode, setGoogleCode] = useState(restaurant.google_tracking_code || '');
   const [capi, setCapi] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -373,6 +379,8 @@ function EditDialog({ restaurant, onClose, onSaved }: { restaurant: Restaurant; 
       fb_pixel_id: fb.trim() || null,
       ga_measurement_id: ga.trim() || null,
       gtm_container_id: gtm.trim() || null,
+      fb_tracking_code: fbCode.trim() || null,
+      google_tracking_code: googleCode.trim() || null,
       fb_capi_access_token: capi.trim() || null,
     }).eq('id', restaurant.id);
     setSaving(false);
@@ -407,6 +415,22 @@ function EditDialog({ restaurant, onClose, onSaved }: { restaurant: Restaurant; 
             <Label className="text-xs">GTM Container ID</Label>
             <Input value={gtm} onChange={(e) => setGtm(e.target.value)} placeholder="GTM-XXXXXXX" />
           </div>
+          <div>
+            <Label className="text-xs">Facebook / Meta custom header code</Label>
+            <Textarea
+              value={fbCode} onChange={(e) => setFbCode(e.target.value)}
+              placeholder={'<script>/* Meta code */</script>'} rows={4}
+              className="font-mono text-xs mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Google custom header code</Label>
+            <Textarea
+              value={googleCode} onChange={(e) => setGoogleCode(e.target.value)}
+              placeholder={'<script>/* GA / GTM / Ads code */</script>'} rows={4}
+              className="font-mono text-xs mt-1"
+            />
+          </div>
           <p className="text-[11px] text-muted-foreground">
             Leave a field blank to remove that ID. Save below applies instantly to both scan-menu and online-order flows.
           </p>
@@ -430,7 +454,7 @@ function GlobalSettingsCard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('platform_settings')
-        .select('fb_pixel_id, ga_measurement_id, gtm_container_id, fb_capi_access_token, tracking_enabled')
+        .select('fb_pixel_id, ga_measurement_id, gtm_container_id, fb_tracking_code, google_tracking_code, fb_capi_access_token, tracking_enabled')
         .eq('id', 1).maybeSingle();
       if (error) throw error;
       return data as any;
@@ -441,6 +465,8 @@ function GlobalSettingsCard() {
   const [fb, setFb] = useState('');
   const [ga, setGa] = useState('');
   const [gtm, setGtm] = useState('');
+  const [fbCode, setFbCode] = useState('');
+  const [googleCode, setGoogleCode] = useState('');
   const [capi, setCapi] = useState('');
   const [saving, setSaving] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -451,6 +477,8 @@ function GlobalSettingsCard() {
     setFb(data.fb_pixel_id || '');
     setGa(data.ga_measurement_id || '');
     setGtm(data.gtm_container_id || '');
+    setFbCode(data.fb_tracking_code || '');
+    setGoogleCode(data.google_tracking_code || '');
     setCapi(data.fb_capi_access_token || '');
     setHydrated(true);
   }, [data, hydrated]);
@@ -468,6 +496,8 @@ function GlobalSettingsCard() {
       fb_pixel_id: fb.trim() || null,
       ga_measurement_id: ga.trim() || null,
       gtm_container_id: gtm.trim() || null,
+      fb_tracking_code: fbCode.trim() || null,
+      google_tracking_code: googleCode.trim() || null,
       fb_capi_access_token: capi.trim() || null,
       tracking_enabled: enabled,
     });
@@ -512,6 +542,22 @@ function GlobalSettingsCard() {
           <div>
             <Label className="text-xs">Global GTM Container ID</Label>
             <Input value={gtm} onChange={(e) => setGtm(e.target.value)} placeholder="GTM-XXXXXXX" disabled={isLoading} />
+          </div>
+          <div>
+            <Label className="text-xs">Global Facebook / Meta custom header code</Label>
+            <Textarea
+              value={fbCode} onChange={(e) => setFbCode(e.target.value)}
+              placeholder={'<script>/* Meta Pixel / CAPI code */</script>'}
+              rows={4} disabled={isLoading} className="font-mono text-xs mt-1"
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Global Google custom header code</Label>
+            <Textarea
+              value={googleCode} onChange={(e) => setGoogleCode(e.target.value)}
+              placeholder={'<script>/* GA / GTM / Google Ads code */</script>'}
+              rows={4} disabled={isLoading} className="font-mono text-xs mt-1"
+            />
           </div>
         </div>
         <div className="flex justify-end mt-3">

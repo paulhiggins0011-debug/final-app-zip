@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { LineChart, Save } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
@@ -17,15 +18,20 @@ export const TrackingPixelsCard = () => {
   const { data, isLoading } = useQuery({
     queryKey: ['admin-tracking-pixels'],
     queryFn: async () => {
-      const { data } = await supabase.from('platform_settings')
-        .select('fb_pixel_id, ga_measurement_id, gtm_container_id').eq('id', 1).maybeSingle();
-      return data as { fb_pixel_id: string | null; ga_measurement_id: string | null; gtm_container_id: string | null } | null;
+       const { data } = await supabase.from('platform_settings')
+         .select('fb_pixel_id, ga_measurement_id, gtm_container_id, fb_tracking_code, google_tracking_code').eq('id', 1).maybeSingle();
+       return data as {
+         fb_pixel_id: string | null; ga_measurement_id: string | null; gtm_container_id: string | null;
+         fb_tracking_code: string | null; google_tracking_code: string | null;
+       } | null;
     },
   });
 
   const [fb, setFb] = useState('');
   const [ga, setGa] = useState('');
   const [gtm, setGtm] = useState('');
+  const [fbCode, setFbCode] = useState('');
+  const [googleCode, setGoogleCode] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -33,6 +39,8 @@ export const TrackingPixelsCard = () => {
     setFb(data.fb_pixel_id || '');
     setGa(data.ga_measurement_id || '');
     setGtm(data.gtm_container_id || '');
+    setFbCode(data.fb_tracking_code || '');
+    setGoogleCode(data.google_tracking_code || '');
   }, [data]);
 
   const save = async () => {
@@ -41,6 +49,8 @@ export const TrackingPixelsCard = () => {
       fb_pixel_id: fb.trim() || null,
       ga_measurement_id: ga.trim() || null,
       gtm_container_id: gtm.trim() || null,
+      fb_tracking_code: fbCode.trim() || null,
+      google_tracking_code: googleCode.trim() || null,
     }).eq('id', 1);
     setSaving(false);
     if (error) return toast({ title: 'Save failed', description: error.message, variant: 'destructive' });
@@ -56,7 +66,7 @@ export const TrackingPixelsCard = () => {
         <h3 className="font-bold text-lg">Marketing Tracking Pixels</h3>
       </div>
       <p className="text-xs text-muted-foreground mb-4">
-        Add IDs only — scripts will auto-load on every public-facing page (menu, reviews, etc.). Leave blank to disable.
+         ID দিলে built-in tracking চলবে। Code দিলে Facebook/Google-এর সম্পূর্ণ header snippet-ও প্রতিটি public page-এ বসবে। Global code সব restaurant-এর data পাবে।
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -89,6 +99,27 @@ export const TrackingPixelsCard = () => {
             placeholder="GTM-XXXXXXX" disabled={isLoading}
           />
           <p className="text-[10px] text-muted-foreground mt-1">Optional — GTM container.</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+        <div>
+          <Label htmlFor="global-fb-code" className="text-xs">Facebook / Meta custom header code</Label>
+          <Textarea
+            id="global-fb-code" value={fbCode} onChange={(e) => setFbCode(e.target.value)}
+            placeholder={'<script>/* Meta Pixel / CAPI code */</script>'}
+            rows={5} disabled={isLoading} className="font-mono text-xs mt-1"
+          />
+          <p className="text-[10px] text-muted-foreground mt-1">Meta Events Manager-এর সম্পূর্ণ code দিন; শুধু ID হলে উপরের field ব্যবহার করুন।</p>
+        </div>
+        <div>
+          <Label htmlFor="global-google-code" className="text-xs">Google custom header code</Label>
+          <Textarea
+            id="global-google-code" value={googleCode} onChange={(e) => setGoogleCode(e.target.value)}
+            placeholder={'<script>/* GA / GTM / Google Ads code */</script>'}
+            rows={5} disabled={isLoading} className="font-mono text-xs mt-1"
+          />
+          <p className="text-[10px] text-muted-foreground mt-1">GA, GTM বা Google Ads-এর &lt;head&gt; snippet এখানে দিন।</p>
         </div>
       </div>
 

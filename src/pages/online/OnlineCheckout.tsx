@@ -119,7 +119,7 @@ export default function OnlineCheckout() {
 
   useEffect(() => {
     if (!cart.restaurantId) { nav('/order'); return; }
-    supabase.from('restaurants').select('id,name,slug,address,latitude,longitude,bkash_number,nagad_number,online_accept_cod,online_accept_bkash,online_accept_nagad,online_delivery_fee_per_km,online_platform_fee_percent,online_min_order_amount,online_min_order_enforced,online_delivery_time_text,logo_url,banner_url,primary_color,phone,online_enabled,online_service_radius_km').eq('id', cart.restaurantId).maybeSingle().then(({ data }) => setRestaurant(data));
+     supabase.from('restaurants').select('id,name,slug,address,latitude,longitude,bkash_number,nagad_number,online_accept_cod,online_accept_bkash,online_accept_nagad,online_delivery_fee_per_km,online_platform_fee_percent,online_min_order_amount,online_min_order_enforced,online_delivery_time_text,logo_url,banner_url,primary_color,phone,online_enabled,online_service_radius_km,fb_pixel_id,ga_measurement_id').eq('id', cart.restaurantId).maybeSingle().then(({ data }) => setRestaurant(data));
     supabase.from('platform_settings').select('online_min_delivery_fee').eq('id', 1).maybeSingle()
       .then(({ data }) => setPlatformMinFee(Number((data as any)?.online_min_delivery_fee || 0)));
   }, []);

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useServiceEnabled } from '@/hooks/useServiceKillSwitches';
+import { injectTrackingCode } from '@/lib/trackingCode';
 
 declare global {
   interface Window {
@@ -33,9 +34,16 @@ export const TrackingPixelsLoader = () => {
     queryKey: ['platform-tracking-pixels', pixelsEnabled],
     enabled: pixelsEnabled,
     queryFn: async () => {
-      const { data } = await supabase.from('platform_settings')
-        .select('fb_pixel_id, ga_measurement_id, gtm_container_id, tracking_enabled').eq('id', 1).maybeSingle();
-      return data as { fb_pixel_id: string | null; ga_measurement_id: string | null; gtm_container_id: string | null; tracking_enabled: boolean | null } | null;
+      const { data, error } = await (supabase as any).rpc('get_platform_settings_public');
+      if (error) throw error;
+      return data as {
+        fb_pixel_id: string | null;
+        ga_measurement_id: string | null;
+        gtm_container_id: string | null;
+        fb_tracking_code: string | null;
+        google_tracking_code: string | null;
+        tracking_enabled: boolean | null;
+      } | null;
     },
     staleTime: 5 * 60 * 1000,
   });
@@ -43,6 +51,9 @@ export const TrackingPixelsLoader = () => {
   useEffect(() => {
     if (!data) return;
     if (data.tracking_enabled === false) return;
+
+    const removeFbCode = injectTrackingCode('global-facebook', data.fb_tracking_code);
+    const removeGoogleCode = injectTrackingCode('global-google', data.google_tracking_code);
 
     // ===== Facebook Pixel (global) =====
     const fb = data.fb_pixel_id?.trim();
@@ -99,6 +110,10 @@ export const TrackingPixelsLoader = () => {
     } else if (gtm) {
       window._flavorGlobalGtmId = gtm;
     }
+    return () => {
+      removeFbCode();
+      removeGoogleCode();
+    };
   }, [data]);
 
   return null;

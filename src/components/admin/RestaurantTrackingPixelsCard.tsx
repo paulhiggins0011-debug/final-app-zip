@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Target, Save, Zap } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -21,15 +22,20 @@ export const RestaurantTrackingPixelsCard = ({ restaurantId, restaurantName }: {
     enabled: !!restaurantId,
     queryFn: async () => {
       const { data } = await supabase.from('restaurants')
-        .select('fb_pixel_id, ga_measurement_id, gtm_container_id')
+        .select('fb_pixel_id, ga_measurement_id, gtm_container_id, fb_tracking_code, google_tracking_code')
         .eq('id', restaurantId).maybeSingle();
-      return data as { fb_pixel_id: string | null; ga_measurement_id: string | null; gtm_container_id: string | null } | null;
+      return data as {
+        fb_pixel_id: string | null; ga_measurement_id: string | null; gtm_container_id: string | null;
+        fb_tracking_code: string | null; google_tracking_code: string | null;
+      } | null;
     },
   });
 
   const [fb, setFb] = useState('');
   const [ga, setGa] = useState('');
   const [gtm, setGtm] = useState('');
+  const [fbCode, setFbCode] = useState('');
+  const [googleCode, setGoogleCode] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -37,6 +43,8 @@ export const RestaurantTrackingPixelsCard = ({ restaurantId, restaurantName }: {
     setFb(data.fb_pixel_id || '');
     setGa(data.ga_measurement_id || '');
     setGtm(data.gtm_container_id || '');
+    setFbCode(data.fb_tracking_code || '');
+    setGoogleCode(data.google_tracking_code || '');
   }, [data]);
 
   const save = async () => {
@@ -45,6 +53,8 @@ export const RestaurantTrackingPixelsCard = ({ restaurantId, restaurantName }: {
       fb_pixel_id: fb.trim() || null,
       ga_measurement_id: ga.trim() || null,
       gtm_container_id: gtm.trim() || null,
+      fb_tracking_code: fbCode.trim() || null,
+      google_tracking_code: googleCode.trim() || null,
     }).eq('id', restaurantId);
     setSaving(false);
     if (error) return toast({ title: 'Save failed', description: error.message, variant: 'destructive' });
@@ -62,8 +72,27 @@ export const RestaurantTrackingPixelsCard = ({ restaurantId, restaurantName }: {
         <div className="flex-1 min-w-0">
           <h3 className="font-bold">Restaurant Tracking Pixels</h3>
           <p className="text-xs text-muted-foreground">
-            শুধু এই restaurant-এর জন্য আলাদা Facebook Pixel / Google Analytics ID। QR scan করলেই menu, review, spin, order — সব page-এ এই pixel automatic fire হবে। Global pixel-ও পাশাপাশি চলবে।
+             শুধু এই restaurant-এর জন্য Facebook/Google ID এবং সম্পূর্ণ header code দিতে পারবেন। QR scan, menu, review, spin, checkout ও order page-এ এই tracking চলবে। Global tracking-ও পাশাপাশি চলবে।
           </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+        <div>
+          <Label className="text-xs">Facebook / Meta custom header code</Label>
+          <Textarea
+            value={fbCode} onChange={(e) => setFbCode(e.target.value)}
+            placeholder={'<script>/* restaurant Meta code */</script>'}
+            rows={5} disabled={isLoading} className="font-mono text-xs mt-1"
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Google custom header code</Label>
+          <Textarea
+            value={googleCode} onChange={(e) => setGoogleCode(e.target.value)}
+            placeholder={'<script>/* restaurant GA / GTM code */</script>'}
+            rows={5} disabled={isLoading} className="font-mono text-xs mt-1"
+          />
         </div>
       </div>
 

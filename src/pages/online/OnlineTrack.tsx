@@ -16,6 +16,7 @@ import RiderInfoCard from '@/components/customer/RiderInfoCard';
 import { EnableCustomerPush } from '@/components/customer/EnableCustomerPush';
 import { supabase } from '@/integrations/supabase/client';
 import { getStoredCustomerPhone } from '@/hooks/useCustomerProfile';
+import { RestaurantTrackingLoader } from '@/components/RestaurantTrackingLoader';
 
 const STATUS = ['pending', 'confirmed', 'preparing', 'ready', 'picked_up', 'on_the_way', 'delivered'];
 const STATUS_LABEL: Record<string, string> = {
@@ -189,6 +190,7 @@ export default function OnlineTrack() {
 
   return (
     <div className="min-h-screen bg-background p-4 pb-12">
+      <RestaurantTrackingLoader restaurantId={order.restaurant_id} />
       <div className="flex items-center justify-between mb-4">
         <button onClick={() => nav(-1)} className="inline-flex items-center gap-1 text-sm"><ArrowLeft className="h-4 w-4" /> Go Back</button>
         <Button size="sm" variant="ghost" onClick={() => refetch()} disabled={isRefetching}>

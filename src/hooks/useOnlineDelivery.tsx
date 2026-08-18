@@ -163,7 +163,7 @@ export const usePublicRestaurantBySlug = (slug?: string) => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('restaurants')
-        .select('id,name,slug,logo_url,banner_url,tagline,address,phone,latitude,longitude,online_enabled,online_service_radius_km,online_delivery_fee_per_km,online_min_order_amount,online_cover_image,online_accept_bkash,online_accept_nagad,online_accept_cod,bkash_number,nagad_number,primary_color,online_promo_sections')
+        .select('id,name,slug,logo_url,banner_url,tagline,address,phone,latitude,longitude,online_enabled,online_service_radius_km,online_delivery_fee_per_km,online_min_order_amount,online_cover_image,online_accept_bkash,online_accept_nagad,online_accept_cod,bkash_number,nagad_number,primary_color,online_promo_sections,fb_pixel_id,ga_measurement_id')
         .eq('slug', slug!)
         .eq('online_enabled', true)
         .maybeSingle();

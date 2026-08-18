@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { trackPageView } from '@/lib/trackingEvents';
+import { injectTrackingCode } from '@/lib/trackingCode';
 
 /**
  * Loads a restaurant's own Facebook Pixel + GA4 + GTM when a customer visits a
@@ -26,9 +27,16 @@ export const RestaurantTrackingLoader = ({ restaurantId, fireOnMount = true }: {
     enabled: !!restaurantId,
     queryFn: async () => {
       const { data } = await (supabase as any).from('restaurants_public')
-        .select('fb_pixel_id, ga_measurement_id, gtm_container_id, tracking_active')
+        .select('fb_pixel_id, ga_measurement_id, gtm_container_id, fb_tracking_code, google_tracking_code, tracking_active')
         .eq('id', restaurantId!).maybeSingle();
-      return data as { fb_pixel_id: string | null; ga_measurement_id: string | null; gtm_container_id: string | null; tracking_active: boolean | null } | null;
+      return data as {
+        fb_pixel_id: string | null;
+        ga_measurement_id: string | null;
+        gtm_container_id: string | null;
+        fb_tracking_code: string | null;
+        google_tracking_code: string | null;
+        tracking_active: boolean | null;
+      } | null;
     },
     staleTime: 10 * 60 * 1000,
   });
@@ -36,6 +44,9 @@ export const RestaurantTrackingLoader = ({ restaurantId, fireOnMount = true }: {
   useEffect(() => {
     if (!data || !restaurantId) return;
     if (data.tracking_active === false) return;
+
+    const removeFbCode = injectTrackingCode(`restaurant-${restaurantId}-facebook`, data.fb_tracking_code);
+    const removeGoogleCode = injectTrackingCode(`restaurant-${restaurantId}-google`, data.google_tracking_code);
 
     const fbId  = data.fb_pixel_id?.trim();
     const gaId  = data.ga_measurement_id?.trim();
@@ -125,6 +136,10 @@ export const RestaurantTrackingLoader = ({ restaurantId, fireOnMount = true }: {
       // Wait a tick so scripts attach before firing.
       setTimeout(() => trackPageView(fbId || null, gaId || null, restaurantId), 800);
     }
+    return () => {
+      removeFbCode();
+      removeGoogleCode();
+    };
   }, [data, restaurantId, fireOnMount]);
 
   return null;

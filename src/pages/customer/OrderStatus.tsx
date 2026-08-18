@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Check, Clock, ChefHat, Bell, Utensils, XCircle, Loader2, RefreshCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { RestaurantTrackingLoader } from '@/components/RestaurantTrackingLoader';
 
 type OrderRow = {
   id: string;
@@ -89,7 +90,7 @@ const OrderStatus = () => {
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from('restaurants_public')
-        .select('id, name, primary_color, logo_url')
+        .select('id, name, primary_color, logo_url, fb_pixel_id, ga_measurement_id')
         .eq('id', order!.restaurant_id)
         .maybeSingle();
       if (error) throw error;
@@ -156,6 +157,7 @@ const OrderStatus = () => {
 
   return (
     <div className="min-h-screen bg-background pb-12">
+      <RestaurantTrackingLoader restaurantId={restaurant?.id} />
       <header className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border px-4 py-3 flex items-center gap-3">
         <Link to={slug ? `/r/${slug}` : '/'} aria-label="Back">
           <ArrowLeft className="w-5 h-5" />
